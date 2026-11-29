@@ -20,6 +20,9 @@ public:
 	CEdit Filter;
 	CWindow List;
 
+	// places the box (as tall as its font needs) and the list
+	void UpdateLayout();
+
 	BEGIN_MSG_MAP(CFilteredListHost)
 		MESSAGE_HANDLER(WM_SIZE, OnSize)
 		FORWARD_NOTIFICATIONS()
@@ -57,6 +60,7 @@ public:
 	void OnActivate(bool active) override;
 	void UpdateUI(CUpdateUIBase& ui) override;
 	void OnDpiChanged(UINT dpi) override;
+	void OnFontChanged(HFONT list, HFONT form, ColumnScale columns) override;
 
 	// the settings form's keyboard navigation (Tab, Enter), from the frame
 	BOOL PreTranslateMessage(MSG* pMsg) override;

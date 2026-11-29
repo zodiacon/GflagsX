@@ -26,6 +26,8 @@ public:
 	void SetVerifier(FlagStore::VerifierSettings const& settings);
 	// no image selected: empty and disabled
 	void Enable(bool enable);
+	// the form's and its controls' font: they're sized and placed for it, as the dialog manager does for the template's
+	void ApplyFont(HFONT font);
 	// the size the controls need (the host's pane can be smaller)
 	CSize GetIdealSize() const;
 
@@ -67,6 +69,14 @@ private:
 	LRESULT OnPageHeapButton(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
 	LRESULT OnVerifierButton(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
 
+	// a control's place in dialog units (fractions kept), which scale with the font
+	struct Place {
+		HWND Control;
+		double X, Y, Width, Height;
+	};
+
+	// the places of the controls as OnInitDialog left them
+	void SavePlaces();
 	// the controls from m_Mitigations
 	void ShowMitigations();
 	// the hex text as the value, if it's one; otherwise it goes back to the value
@@ -77,5 +87,7 @@ private:
 	FlagStore::PageHeapSettings m_PageHeap;
 	FlagStore::VerifierSettings m_Verifier;
 	CSize m_IdealSize;
+	std::vector<Place> m_Places;
+	double m_Width{ 0 }, m_Height{ 0 };		// the form's, in dialog units
 	bool m_Updating{ false };	// setting the controls: no changes to tell
 };

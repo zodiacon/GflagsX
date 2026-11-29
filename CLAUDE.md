@@ -96,6 +96,11 @@ Include paths are `..\wtlhelper\WTLHelper` and `..\wtlhelper\WTL` (WTLHelper hea
   default-disables the views' commands on idle and the active view enables its own (`IView::UpdateUI`). Key messages go
   to the frame's accelerators first, then to the active view's `PreTranslateMessage` (the Image tab's form navigation).
   Closing asks every view with changes (`IsModified`, `CanClose`: apply, discard or cancel).
+- Options > Font: the `Font` setting (height at 96 DPI; no face name: the defaults) goes through
+  `CMainFrame::ApplyFont` to the tabs and `IView::OnFontChanged` (lists, filter box, the image settings form), at
+  startup, on a change and again after a DPI change. The lists scale their column widths by `ColumnScale`; the form is
+  re-laid out from its controls' places in dialog units (`CImageSettingsForm::ApplyFont`), so a control added to it
+  after `SavePlaces` wouldn't follow. Dialogs, menus, the tool bar and the status bar keep the system's fonts.
 - Views (`Interfaces.h`: `IMainFrame`, `IView`; `ViewBase.h`: `CViewBase<T>` on WTLHelper's `CFrameView`; views are
   heap-allocated and delete themselves when their windows go):
   - `CFlagsPane` (`FlagsPane.*`): a target's flags as an owner-data list with check boxes (`CVirtualListView`), toggled

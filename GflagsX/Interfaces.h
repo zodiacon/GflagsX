@@ -7,6 +7,11 @@ enum class ViewType {
 	Image,		// the executables' settings (Image File Execution Options)
 };
 
+// a change of the lists' font: how much wider the new one is (to / from), for the column widths
+struct ColumnScale {
+	UINT To{ 1 }, From{ 1 };
+};
+
 // what the views see of the frame
 struct IMainFrame abstract {
 	virtual HWND GetHwnd() const = 0;
@@ -34,6 +39,8 @@ struct IView abstract {
 	virtual void UpdateUI(CUpdateUIBase& /*ui*/) {}
 	virtual void OnThemeChanged(bool /*dark*/) {}
 	virtual void OnDpiChanged(UINT /*dpi*/) {}
+	// the fonts of the lists and of a form (Options > Font); the frame owns them
+	virtual void OnFontChanged(HFONT /*list*/, HFONT /*form*/, ColumnScale /*columns*/) {}
 	// a key message before it's dispatched (after the frame's accelerators): a form's dialog navigation
 	virtual BOOL PreTranslateMessage(MSG* /*pMsg*/) {
 		return FALSE;

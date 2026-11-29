@@ -33,6 +33,7 @@ public:
 	// no image to show the flags of: unchecked and disabled
 	void Enable(bool enable);
 	void OnDpiChanged();
+	void SetListFont(HFONT font, ColumnScale columns);
 
 	// a flag was checked or unchecked by the user (not by SetValue)
 	std::function<void()> OnChanged;

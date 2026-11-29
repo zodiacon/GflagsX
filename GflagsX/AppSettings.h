@@ -12,6 +12,8 @@ struct AppSettings : Settings {
 		// the Image tab's: the images' share of the width, and the flags' share of the rest, in percent
 		SETTING(ImagesSplitterPos, 30, SettingType::Int32);
 		SETTING(FlagsSplitterPos, 55, SettingType::Int32);
+		// Options > Font: its height is at 96 DPI; no face name: the default fonts
+		SETTING(Font, LOGFONT{}, SettingType::Binary);
 	END_SETTINGS
 
 	DEF_SETTING(DarkMode, int)
@@ -20,6 +22,7 @@ struct AppSettings : Settings {
 	DEF_SETTING(ActiveTab, int)
 	DEF_SETTING(ImagesSplitterPos, int)
 	DEF_SETTING(FlagsSplitterPos, int)
+	DEF_SETTING(Font, LOGFONT)
 
 	static constexpr PCWSTR MainWindowPlacement = L"MainWindowPlacement";
 	static constexpr PCWSTR RegistryPath = L"Software\\ScorpioSoftware\\GflagsX";

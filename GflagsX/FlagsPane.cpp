@@ -51,6 +51,12 @@ void CFlagsPane::OnDpiChanged() {
 	m_List.Invalidate();
 }
 
+void CFlagsPane::SetListFont(HFONT font, ColumnScale columns) {
+	// the header and the rows' height follow, the columns' widths don't
+	m_List.SetFont(font);
+	ListViewHelper::ScaleColumns(m_List, columns.To, columns.From);
+}
+
 void CFlagsPane::SetValue(uint32_t value) {
 	for (auto& row : m_Rows)
 		row.Checked = (value & row.Flag->Value) == row.Flag->Value;

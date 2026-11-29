@@ -321,6 +321,17 @@ void CImageView::OnDpiChanged(UINT /*dpi*/) {
 	m_Flags.OnDpiChanged();
 }
 
+void CImageView::OnFontChanged(HFONT list, HFONT form, ColumnScale columns) {
+	m_List.SetFont(list);
+	ListViewHelper::ScaleColumns(m_List, columns.To, columns.From);
+	m_ListHost.Filter.SetFont(list);
+	m_ListHost.UpdateLayout();
+	m_Flags.SetListFont(list, columns);
+	m_Form.ApplyFont(form);
+	// the scroll range is the form's new size
+	m_FormContainer.SetClient(m_Form);
+}
+
 LRESULT CImageView::OnTimer(UINT /*uMsg*/, WPARAM wParam, LPARAM /*lParam*/, BOOL& bHandled) {
 	if (wParam != SelectTimer) {
 		bHandled = FALSE;
@@ -524,12 +535,24 @@ LRESULT CImageView::OnVerifier(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCt
 }
 
 LRESULT CFilteredListHost::OnSize(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& /*bHandled*/) {
+	UpdateLayout();
+	return 0;
+}
+
+void CFilteredListHost::UpdateLayout() {
 	CRect rc;
 	GetClientRect(&rc);
 	int height = DpiHelper::Scale(24, m_hWnd);
+	if (Filter) {
+		CClientDC dc(Filter);
+		auto old = dc.SelectFont(Filter.GetFont());
+		TEXTMETRIC tm;
+		dc.GetTextMetrics(&tm);
+		dc.SelectFont(old);
+		height = std::max(height, (int)tm.tmHeight + DpiHelper::Scale(8, m_hWnd));
+	}
 	if (Filter)
 		Filter.MoveWindow(0, 0, rc.Width(), height);
 	if (List)
 		List.MoveWindow(0, height, rc.Width(), std::max(0, (int)rc.Height() - height));
-	return 0;
 }

@@ -64,8 +64,61 @@ LRESULT CImageSettingsForm::OnInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARA
 
 	CEdit(GetDlgItem(IDC_MITIGATIONS)).SetLimitText(2 + Mitigations::Words * 16);	// 0x and the digits
 	CEdit(GetDlgItem(IDC_DEBUGGER)).SetLimitText(MAX_PATH * 2);
+	SavePlaces();
 	Enable(false);
 	return TRUE;
+}
+
+void CImageSettingsForm::SavePlaces() {
+	// the pixels of 4 x 8 dialog units
+	CRect base(0, 0, 4, 8);
+	MapDialogRect(&base);
+	double dx = base.right / 4.0, dy = base.bottom / 8.0;
+
+	for (auto child = GetWindow(GW_CHILD); child; child = child.GetWindow(GW_HWNDNEXT)) {
+		CRect rc;
+		child.GetWindowRect(&rc);
+		ScreenToClient(&rc);
+		double height = rc.Height() / dy;
+		// a combo box is sized with its drop down list, which its window rectangle doesn't have
+		WCHAR name[16]{};
+		::GetClassName(child, name, _countof(name));
+		if (_wcsicmp(name, WC_COMBOBOX) == 0)
+			height = 120;
+		m_Places.push_back({ child, rc.left / dx, rc.top / dy, rc.Width() / dx, height });
+	}
+	m_Width = m_IdealSize.cx / dx;
+	m_Height = m_IdealSize.cy / dy;
+}
+
+void CImageSettingsForm::ApplyFont(HFONT font) {
+	// the font's dialog units, measured as the dialog manager does
+	CClientDC dc(m_hWnd);
+	auto old = dc.SelectFont(font);
+	TEXTMETRIC tm;
+	dc.GetTextMetrics(&tm);
+	static const WCHAR alphabet[] = L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+	CSize size;
+	dc.GetTextExtent(alphabet, _countof(alphabet) - 1, &size);
+	double dx = (size.cx / 26 + 1) / 2 / 4.0, dy = tm.tmHeight / 8.0;
+	// the template is laid out for Segoe UI: a wider font (a fixed pitch one) needs wider units for its longest
+	// label to fit its 70
+	CSize label;
+	dc.GetTextExtent(L"Silent Process Exit:", -1, &label);
+	dx = std::max(dx, label.cx / 70.0);
+	dc.SelectFont(old);
+	auto pixels = [](double units, double unit) { return int(units * unit + .5); };
+
+	m_IdealSize = CSize(pixels(m_Width, dx), pixels(m_Height, dy));
+	SetWindowPos(nullptr, 0, 0, m_IdealSize.cx, m_IdealSize.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+	SetFont(font, FALSE);
+	for (auto& place : m_Places) {
+		CWindow control(place.Control);
+		control.SetFont(font, FALSE);
+		control.SetWindowPos(nullptr, pixels(place.X, dx), pixels(place.Y, dy), pixels(place.Width, dx), pixels(place.Height, dy),
+			SWP_NOZORDER | SWP_NOACTIVATE);
+	}
+	Invalidate();
 }
 
 CSize CImageSettingsForm::GetIdealSize() const {

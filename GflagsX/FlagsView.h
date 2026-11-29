@@ -25,6 +25,7 @@ public:
 	void OnActivate(bool active) override;
 	void UpdateUI(CUpdateUIBase& ui) override;
 	void OnDpiChanged(UINT dpi) override;
+	void OnFontChanged(HFONT list, HFONT form, ColumnScale columns) override;
 
 	BEGIN_MSG_MAP(CFlagsView)
 		MESSAGE_HANDLER(WM_CREATE, OnCreate)

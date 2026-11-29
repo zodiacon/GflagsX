@@ -123,6 +123,10 @@ void CFlagsView::OnDpiChanged(UINT /*dpi*/) {
 	m_Pane.OnDpiChanged();
 }
 
+void CFlagsView::OnFontChanged(HFONT list, HFONT /*form*/, ColumnScale columns) {
+	m_Pane.SetListFont(list, columns);
+}
+
 LRESULT CFlagsView::OnApply(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/) {
 	if (IsModified())
 		Apply();

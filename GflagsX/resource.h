@@ -108,6 +108,8 @@
 #define ID_IMAGE_VERIFIER               32782
 #define ID_FLAGS_SPECIALPOOL            32783
 #define ID_FLAGS_OBJECTTRACE            32784
+#define ID_OPTIONS_FONT                 32785
+#define ID_OPTIONS_DEFAULTFONT          32786
 // the status bar pane with the active view's summary
 #define ID_PANE_VIEW                    33000
 
@@ -116,7 +118,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        211
-#define _APS_NEXT_COMMAND_VALUE         32785
+#define _APS_NEXT_COMMAND_VALUE         32787
 #define _APS_NEXT_CONTROL_VALUE         1034
 #define _APS_NEXT_SYMED_VALUE           101
 #endif

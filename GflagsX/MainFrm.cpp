@@ -34,6 +34,16 @@ namespace {
 		DWORD len;
 		return ::GetTokenInformation(hToken.get(), TokenElevation, &elevation, sizeof(elevation), &len) && elevation.TokenIsElevated;
 	}
+
+	// the width of the alphabet in the font: what text columns grow or shrink by
+	UINT TextWidth(HWND hWnd, HFONT font) {
+		CClientDC dc(hWnd);
+		auto old = dc.SelectFont(font);
+		CSize size;
+		dc.GetTextExtent(L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", -1, &size);
+		dc.SelectFont(old);
+		return size.cx;
+	}
 }
 
 BOOL CMainFrame::PreTranslateMessage(MSG* pMsg) {
@@ -104,6 +114,11 @@ LRESULT CMainFrame::OnCreate(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/
 	m_Tabs.SetActivePage(std::clamp(settings.ActiveTab(), 0, (int)m_Views.size() - 1));
 
 	SetDarkMode(settings.DarkMode());
+	// without a chosen font the controls keep the ones they were made with
+	bool customFont = settings.Font().lfFaceName[0] != 0;
+	if (customFont)
+		ApplyFont();
+	UIEnable(ID_OPTIONS_DEFAULTFONT, customFont);
 	UpdateCaption();
 	return 0;
 }
@@ -155,6 +170,8 @@ LRESULT CMainFrame::OnDpiChanged(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM lParam
 	InitMenu();
 	m_StatusBar.SetPaneWidth(ID_PANE_VIEW, DpiHelper::Scale(500, m_hWnd));
 	UpdateLayout();
+	if (m_Font)
+		PostMessage(WM_APPLY_FONT);
 	return 0;
 }
 
@@ -227,6 +244,88 @@ LRESULT CMainFrame::OnDarkMode(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCt
 	UISetCheck(ID_OPTIONS_DARKMODE, dark);
 	SetDarkMode(dark);
 	return 0;
+}
+
+LRESULT CMainFrame::OnFont(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/) {
+	// the setting's height is at 96 DPI; the dialog takes and gives heights at the screen's DPI
+	CClientDC dc(m_hWnd);
+	int screenDpi = dc.GetDeviceCaps(LOGPIXELSY);
+	auto lf = AppSettings::Get().Font();
+	if (lf.lfFaceName[0])
+		lf.lfHeight = ::MulDiv(lf.lfHeight, screenDpi, 96);
+	else
+		::SystemParametersInfoForDpi(SPI_GETICONTITLELOGFONT, sizeof(lf), &lf, 0, screenDpi);
+
+	CFontDialog dlg(&lf, CF_SCREENFONTS | CF_INITTOLOGFONTSTRUCT | CF_NOVERTFONTS);
+	if (dlg.DoModal(m_hWnd) != IDOK)
+		return 0;
+
+	lf = dlg.m_lf;
+	lf.lfHeight = ::MulDiv(lf.lfHeight, 96, screenDpi);
+	lf.lfWidth = 0;
+	auto& settings = AppSettings::Get();
+	settings.Font(lf);
+	settings.Save();
+	ApplyFont();
+	UIEnable(ID_OPTIONS_DEFAULTFONT, true);
+	return 0;
+}
+
+LRESULT CMainFrame::OnDefaultFont(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/) {
+	auto& settings = AppSettings::Get();
+	settings.Font(LOGFONT{});
+	settings.Save();
+	ApplyFont();
+	UIEnable(ID_OPTIONS_DEFAULTFONT, false);
+	return 0;
+}
+
+LRESULT CMainFrame::OnApplyFont(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& /*bHandled*/) {
+	ApplyFont(false);
+	return 0;
+}
+
+void CMainFrame::ApplyFont(bool scaleColumns) {
+	auto dpi = DpiHelper::GetDpi(m_hWnd);
+	auto lf = AppSettings::Get().Font();
+	LOGFONT formLf;
+	if (lf.lfFaceName[0]) {
+		lf.lfHeight = ::MulDiv(lf.lfHeight, dpi, 96);
+		formLf = lf;
+	}
+	else {
+		// the defaults: the icon title font for the list views and the tabs, the dialog template's for the form
+		::SystemParametersInfoForDpi(SPI_GETICONTITLELOGFONT, sizeof(lf), &lf, 0, dpi);
+		formLf = lf;
+		formLf.lfHeight = -::MulDiv(9, dpi, 72);
+		formLf.lfWeight = FW_NORMAL;
+		wcscpy_s(formLf.lfFaceName, L"Segoe UI");
+	}
+
+	// everything switches to the new fonts before the old ones are deleted
+	CFont font, formFont;
+	font.CreateFontIndirect(&lf);
+	formFont.CreateFontIndirect(&formLf);
+	ColumnScale columns;
+	if (scaleColumns) {
+		// before the first change the lists have their default
+		LOGFONT oldLf;
+		::SystemParametersInfoForDpi(SPI_GETICONTITLELOGFONT, sizeof(oldLf), &oldLf, 0, dpi);
+		CFont defaultFont;
+		defaultFont.CreateFontIndirect(&oldLf);
+		columns = { TextWidth(m_hWnd, font), TextWidth(m_hWnd, m_Font ? m_Font.m_hFont : defaultFont.m_hFont) };
+	}
+	for (auto view : m_Views)
+		view->OnFontChanged(font, formFont, columns);
+	// the tab view recalculates the tabs' height and lays out its pages
+	m_Tabs.SetFont(font);
+
+	if (m_Font)
+		m_Font.DeleteObject();
+	if (m_FormFont)
+		m_FormFont.DeleteObject();
+	m_Font.Attach(font.Detach());
+	m_FormFont.Attach(formFont.Detach());
 }
 
 LRESULT CMainFrame::OnAppAbout(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/) {

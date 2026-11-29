@@ -30,6 +30,9 @@ class CMainFrame :
 public:
 	DECLARE_FRAME_WND_CLASS(L"GflagsXFrame", IDR_MAINFRAME)
 
+	// posted on a DPI change, so the fonts are applied after the windows have done their own scaling
+	static constexpr UINT WM_APPLY_FONT = WM_APP + 1;
+
 	BOOL PreTranslateMessage(MSG* pMsg) override;
 	BOOL OnIdle() override;
 
@@ -57,6 +60,9 @@ public:
 		COMMAND_ID_HANDLER(ID_VIEW_TOOLBAR, OnViewToolBar)
 		COMMAND_ID_HANDLER(ID_VIEW_STATUS_BAR, OnViewStatusBar)
 		COMMAND_ID_HANDLER(ID_OPTIONS_DARKMODE, OnDarkMode)
+		COMMAND_ID_HANDLER(ID_OPTIONS_FONT, OnFont)
+		COMMAND_ID_HANDLER(ID_OPTIONS_DEFAULTFONT, OnDefaultFont)
+		MESSAGE_HANDLER(WM_APPLY_FONT, OnApplyFont)
 		COMMAND_ID_HANDLER(ID_APP_ABOUT, OnAppAbout)
 		CHAIN_MSG_MAP(CAutoUpdateUI<CMainFrame>)
 		CHAIN_MSG_MAP(CFrameWindowImpl<CMainFrame>)
@@ -78,6 +84,9 @@ private:
 	LRESULT OnViewToolBar(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
 	LRESULT OnViewStatusBar(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
 	LRESULT OnDarkMode(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
+	LRESULT OnFont(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
+	LRESULT OnDefaultFont(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
+	LRESULT OnApplyFont(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& /*bHandled*/);
 	// the views with changes that weren't applied may keep the app open
 	LRESULT OnClose(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& bHandled);
 	LRESULT OnAppAbout(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
@@ -90,6 +99,9 @@ private:
 	void ShowToolBar(bool show);
 	void ShowStatusBar(bool show);
 	void SetDarkMode(bool dark);
+	// the settings' font (or the default ones) to the tabs and the views
+	// scaleColumns: the font was changed, not only its DPI (the lists scale their columns for that themselves)
+	void ApplyFont(bool scaleColumns = true);
 	void SaveSettings();
 	// "<active tab> - GFlagsX (Administrator)"
 	void UpdateCaption();
@@ -100,6 +112,8 @@ private:
 	CToolBarCtrl m_ToolBar;
 	CMultiPaneStatusBarCtrl m_StatusBar;
 	CImageList m_Images;
+	CFont m_Font;		// the lists' and the tabs' (null until ApplyFont)
+	CFont m_FormFont;	// the image settings'
 	std::vector<IView*> m_Views;	// by page (ViewType order)
 	IView* m_ActiveView{ nullptr };
 	CString m_Caption;	// the app's own, without a tab's title

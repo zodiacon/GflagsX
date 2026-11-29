@@ -111,6 +111,9 @@ BEGIN
     POPUP "&Options"
     BEGIN
         MENUITEM "&Dark Mode",                  ID_OPTIONS_DARKMODE
+        MENUITEM SEPARATOR
+        MENUITEM "&Font...",                    ID_OPTIONS_FONT
+        MENUITEM "D&efault Font",               ID_OPTIONS_DEFAULTFONT
     END
     POPUP "&Help"
     BEGIN
@@ -388,6 +391,8 @@ BEGIN
     ID_IMAGE_PAGEHEAP       "Set the selected executable's page heap options\nPage Heap"
     ID_IMAGE_VERIFIER       "Set the Application Verifier providers and flags of the selected executable\nApplication Verifier"
     ID_OPTIONS_DARKMODE     "Switch between dark and light mode\nDark Mode"
+    ID_OPTIONS_FONT         "Choose the font of the lists, the tabs and the image settings\nFont"
+    ID_OPTIONS_DEFAULTFONT  "Go back to the default fonts\nDefault Font"
     ID_VIEW_REGISTRY        "The system's flags in the registry, for the next boot\nRegistry"
     ID_VIEW_KERNEL          "The running system's flags, until the next boot\nKernel"
     ID_VIEW_IMAGE           "The executables' flags and options\nImage"
